@@ -133,30 +133,31 @@ func TestMorningstarBuildRequest(t *testing.T) {
 	}
 }
 
-func TestMorningstarBankRead(t *testing.T) {
+// The operations that select, scroll, reload, copy or paste are answered like a
+// read, so BuildRead must refuse them, and every one whose meaning isn't known.
+func TestMorningstarBuildReadOnlyAsks(t *testing.T) {
 	c := NewMorningstar(Config{})
-	// Bank read opcode 0x16 with bank 2 -> op2 0x16, payload[0] = 0x02.
-	req, _ := c.BuildRead(int64(msReadBank)|(2<<8), 0)
-	if req[7] != msReadBank {
-		t.Errorf("op2 = %#X, want %#X", req[7], msReadBank)
-	}
-	if req[8] != 0x02 {
-		t.Errorf("payload[0] = %#X, want 0x02", req[8])
+	asks := map[int64]bool{0x00: true, 0x01: true, 0x10: true, 0x11: true, 0x13: true, 0x15: true, 0x18: true}
+	for op := int64(-1); op <= 0x400; op++ {
+		req, _ := c.BuildRead(op, 0)
+		if (req != nil) != asks[op] {
+			t.Errorf("BuildRead(%#X) = % X, want a request: %v", op, req, asks[op])
+		}
 	}
 }
 
 func TestMorningstarDecodeReadTLV(t *testing.T) {
 	c := NewMorningstar(Config{})
-	// A data block (op1 0x06) for op2 0x16 carrying one TLV record: id 02 = "AB".
-	body := []byte{0xF0, 0x00, 0x21, 0x24, 0x07, 0x00, msClassData, 0x16, 0x7F, 0x02, 0x02, 0x41, 0x42}
+	// A name table (op1 0x06, op2 0x01) carrying one TLV record: id 02 = "AB".
+	body := []byte{0xF0, 0x00, 0x21, 0x24, 0x07, 0x00, msClassData, 0x01, 0x7F, 0x02, 0x02, 0x41, 0x42}
 	frame := append(body, c.checksum(body), 0xF7)
 
 	addr, data, ok := c.DecodeRead(frame)
 	if !ok {
 		t.Fatal("DecodeRead: not ok")
 	}
-	if addr != 0x16 {
-		t.Errorf("addr (op2) = %#X, want 0x16", addr)
+	if addr != 0x01 {
+		t.Errorf("addr (op2) = %#X, want 0x01", addr)
 	}
 	recs := ParseTLV(data)
 	if len(recs) != 1 {

@@ -147,10 +147,10 @@ func TestBundledUSBProfiles(t *testing.T) {
 		t.Errorf("eq-2 presets region = %+v", r)
 	}
 
-	// ML10X: 4 banks modeled so op2 0x16 + bank is reachable as a repeated read.
+	// ML10X: no region, as reading a bank or preset by number would select it.
 	ml10x, _ := reg.Get("ml10x")
-	if r, ok := ml10x.USB.Regions["banks"]; !ok || r.Count != 4 {
-		t.Errorf("ml10x banks region = %+v", r)
+	if len(ml10x.USB.Regions) != 0 {
+		t.Errorf("ml10x regions = %+v, want none", ml10x.USB.Regions)
 	}
 }
 
