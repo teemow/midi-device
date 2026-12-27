@@ -1,17 +1,19 @@
 package usbcodec
 
-// Morningstar implements the Morningstar editor protocol used by the ML10X (and
-// the MC-series) over USB-MIDI SysEx. The framing was reverse-engineered by
-// capturing the web editor's "read from device" (see docs/research/ml10x.md):
+// Morningstar implements the protocol of Morningstar's web editor for the ML10X
+// over USB-MIDI SysEx. The framing comes from a capture of the editor, the
+// operations' meaning from the editor itself (https://editor.morningstar.io):
 //
 //	F0 00 21 24 <model> 00 <op1> <op2> <8-byte payload> <cksum> F7
-//	         └ Morningstar mfg ┘  │  └ op2: read opcode
+//	         └ Morningstar mfg ┘  │  └ op2: operation
 //	                              └ op1 (message class): 00 request / 01 status / 06 data
 //	cksum = XOR(all preceding bytes) & 0x7F
 //
-// Reads are deterministic for op2 0x00/0x01 and 0x16 (the latter taking a bank
-// in the payload); a full bank/preset dump streams several data blocks and is
-// best-effort. The write opcodes are not yet decoded, so BuildWrite returns nil.
+// A request can change what the device plays: 0x12 selects a preset, 0x14
+// scrolls, 0x16 selects a bank and 0x17 loads the preset again. 0x16 looks like
+// a read, as the device answers it with the bank's first preset, which is then
+// the active one. BuildRead builds only the operations that ask (msReads).
+// Writes are not implemented, so BuildWrite returns nil.
 type Morningstar struct {
 	mfg   []byte // manufacturer id (00 21 24)
 	model byte   // model id (ML10X: 0x07)
@@ -24,9 +26,13 @@ const (
 	msClassData    = 0x06 // device -> host: TLV data block
 )
 
-// msReadBank is the read opcode (op2) that takes a bank selector in the payload;
-// other read opcodes use a zero payload.
-const msReadBank = 0x16
+// msReads are the operations (op2) that ask and change nothing: connect and
+// disconnect, controller settings, preset settings, the two the editor sends
+// after connecting (they bring settings, current preset and names), and the
+// firmware version.
+var msReads = map[byte]bool{
+	0x00: true, 0x01: true, 0x10: true, 0x11: true, 0x13: true, 0x15: true, 0x18: true,
+}
 
 // defaultMorningstarMfg / defaultMorningstarModel are applied when Config leaves
 // them unset (the ML10X model id 0x07 was discovered live).
@@ -54,7 +60,7 @@ func NewMorningstar(cfg Config) *Morningstar {
 func (c *Morningstar) Protocol() string { return ProtocolMorningstar }
 
 // BuildIdentify returns nil: the Morningstar editor has no identity request, the
-// device is identified by its replies to the read opcodes.
+// device is identified by its replies to the reads.
 func (c *Morningstar) BuildIdentify() []byte { return nil }
 
 // DecodeIdentity reports a recognised Morningstar frame as an Identity (mfg from
@@ -70,22 +76,19 @@ func (c *Morningstar) DecodeIdentity(reply []byte) (Identity, bool) {
 	}, true
 }
 
-// BuildRead frames a read request. addr's low 7 bits are the read opcode (op2);
-// for the bank-read opcode (0x16) the next byte carries the bank in the payload.
-// size is unused — the device streams whole TLV blocks. The matcher accepts any
-// Morningstar frame; the session correlates streamed blocks by arrival.
+// BuildRead frames a read request. addr is the operation (op2); the request is
+// nil for one that isn't among msReads. size is unused: the device streams whole
+// TLV blocks. The matcher accepts any Morningstar frame; the session correlates
+// streamed blocks by arrival.
 func (c *Morningstar) BuildRead(addr int64, size int) ([]byte, func([]byte) bool) {
-	op2 := byte(addr & 0x7F)
-	var payload []byte
-	if op2 == msReadBank {
-		payload = []byte{byte((addr >> 8) & 0x7F)}
+	if addr < 0 || addr > 0x7F || !msReads[byte(addr)] {
+		return nil, nil
 	}
-	match := func(f []byte) bool { return c.isFrame(f) }
-	return c.buildRequest(op2, payload...), match
+	return c.buildRequest(byte(addr)), c.isFrame
 }
 
-// DecodeRead parses a reply frame, returning the read opcode (op2) as the
-// address and the TLV/status payload as the data. ok is false for a non-frame.
+// DecodeRead parses a reply frame, returning the block's op2 as the address and
+// the TLV/status payload as the data. ok is false for a non-frame.
 func (c *Morningstar) DecodeRead(reply []byte) (int64, []byte, bool) {
 	if !c.isFrame(reply) || len(reply) < 10 {
 		return 0, nil, false
@@ -95,7 +98,7 @@ func (c *Morningstar) DecodeRead(reply []byte) (int64, []byte, bool) {
 	return int64(op2), data, true
 }
 
-// BuildWrite returns nil: the Morningstar write opcodes are not yet decoded.
+// BuildWrite returns nil: writes are not implemented.
 func (c *Morningstar) BuildWrite(addr int64, data []byte) []byte { return nil }
 
 // BuildHandshake returns nil: no pre-write handshake is required.
@@ -114,15 +117,13 @@ func (c *Morningstar) checksum(b []byte) byte {
 	return ck & 0x7F
 }
 
-// buildRequest frames a read request: class 0x00, the given op2, then an 8-byte
-// payload (zero-padded, as the editor sends), checksum + F7.
-func (c *Morningstar) buildRequest(op2 byte, payload ...byte) []byte {
-	p := make([]byte, 8)
-	copy(p, payload)
+// buildRequest frames a read request: class 0x00, the given op2, eight zero
+// bytes of payload as the editor sends them, checksum + F7.
+func (c *Morningstar) buildRequest(op2 byte) []byte {
 	body := []byte{0xF0}
 	body = append(body, c.mfg...)
 	body = append(body, c.model, 0x00, msClassRequest, op2)
-	body = append(body, p...)
+	body = append(body, make([]byte, 8)...)
 	return append(body, c.checksum(body), 0xF7)
 }
 
