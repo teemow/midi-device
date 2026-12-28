@@ -58,6 +58,13 @@ type ProbeParam struct {
 	Writable     bool     `json:"writable"`
 	Readable     bool     `json:"readable"`
 
+	// ValueWords is what the plugin itself writes at 33 even places from Min to
+	// Max, both ends included ("-3.07 dB"), exactly as it gives it: place i is
+	// Min + (Max-Min)*i/32. Absent where the parameter has ValueStrings, where
+	// its range is empty or not finite, where the plugin gives only the bare
+	// number, and in older dumps.
+	ValueWords []string `json:"valueWords,omitempty"`
+
 	// Optional richer metadata (added 2026-06; absent in older dumps).
 	Group              string `json:"group,omitempty"`
 	Flags              uint32 `json:"flags,omitempty"`
