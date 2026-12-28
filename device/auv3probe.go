@@ -87,8 +87,8 @@ type ProbeParam struct {
 	WordGaps []int `json:"wordGaps,omitempty"`
 
 	// OtherWords is there when ValueWords change with other parameters, one
-	// entry for each. ValueWords hold while all of those stand at the Value they
-	// have in this dump.
+	// entry for each other place of each of those. ValueWords hold while all of
+	// them stand at the Value they have in this dump.
 	OtherWords []ProbeOtherWords `json:"otherWords,omitempty"`
 
 	// Optional richer metadata (added 2026-06; absent in older dumps).
