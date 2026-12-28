@@ -31,6 +31,20 @@ type ProbeComponent struct {
 	Version          string `json:"version,omitempty" yaml:"version,omitempty"`
 }
 
+// ProbeWordPlaces is how many ValueWords a parameter without steps has.
+const ProbeWordPlaces = 33
+
+// ProbeOtherWords are a parameter's words while the parameter at Address stands
+// at Value, and the others its words depend on as in the dump. Words is read
+// like ProbeParam.ValueWords, with its own WordGaps, and is absent for the same
+// reasons.
+type ProbeOtherWords struct {
+	Address  uint64   `json:"address"`
+	Value    float64  `json:"value"`
+	Words    []string `json:"words,omitempty"`
+	WordGaps []int    `json:"wordGaps,omitempty"`
+}
+
 // ProbeParam is one AUParameter as read from auAudioUnit.parameterTree. The
 // JSON tags match the dump shape documented in docs/research/auv3-feedback.md.
 //
@@ -58,12 +72,24 @@ type ProbeParam struct {
 	Writable     bool     `json:"writable"`
 	Readable     bool     `json:"readable"`
 
-	// ValueWords is what the plugin itself writes at 33 even places from Min to
-	// Max, both ends included ("-3.07 dB"), exactly as it gives it: place i is
-	// Min + (Max-Min)*i/32. Absent where the parameter has ValueStrings, where
-	// its range is empty or not finite, where the plugin gives only the bare
-	// number, and in older dumps.
+	// ValueWords is what the plugin itself writes ("-3.07 dB") at even places
+	// from Min to Max, both ends included: place i of n words is
+	// Min + (Max-Min)*i/(n-1). ProbeWordPlaces words are of a parameter that
+	// runs through: between two numbers with the same unit it can be counted,
+	// but for the WordGaps. Fewer are the parameter's steps: the nearest word is
+	// the value's own. Absent where the parameter has ValueStrings, where the
+	// plugin gives only the bare number or its words can't be trusted, and in
+	// older dumps.
 	ValueWords []string `json:"valueWords,omitempty"`
+
+	// WordGaps names the stretches of ValueWords, from place i to place i+1,
+	// whose middle is not halfway between the two numbers.
+	WordGaps []int `json:"wordGaps,omitempty"`
+
+	// OtherWords is there when ValueWords change with other parameters, one
+	// entry for each. ValueWords hold while all of those stand at the Value they
+	// have in this dump.
+	OtherWords []ProbeOtherWords `json:"otherWords,omitempty"`
 
 	// Optional richer metadata (added 2026-06; absent in older dumps).
 	Group              string `json:"group,omitempty"`
