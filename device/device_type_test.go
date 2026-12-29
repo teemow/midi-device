@@ -199,7 +199,7 @@ func TestBundledWaits(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for id, want := range map[string][2]int{"opus": {400, 100}, "eq-2": {120, 0}, "h90": {50, 0}} {
+	for id, want := range map[string][2]int{"opus": {400, 400}, "eq-2": {120, 0}, "h90": {50, 0}} {
 		d, ok := r.Get(id)
 		if !ok {
 			t.Fatalf("no %s", id)

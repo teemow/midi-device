@@ -12,10 +12,10 @@ description: >
   https://wiki.two-notes.com/doku.php?id=opus:opus_user_s_manual (sections "MIDI" and "MIDI Chart")
 transport: blemidi
 # Two Notes names neither. Tried on a unit: overrides 400 ms after a preset took
-# (nothing sooner was tried), and of three CCs 5 ms apart only the last did, of
-# three 100 ms apart all.
+# (nothing sooner was tried). Of two CCs 100 ms apart it lost the second one 7
+# times in 13, 200 to 300 ms apart 4 times in 56, 400 ms apart never in 20.
 settle_ms: 400
-control_gap_ms: 100
+control_gap_ms: 400
 # Measured on a unit: the Program Change of the preset it is on leaves another
 # sound, 3.7 dB softer, and the levels sent after it don't bring it back. From
 # any other preset the same one sounds right.
