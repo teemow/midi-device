@@ -11,7 +11,11 @@ description: >
   https://wiki.two-notes.com/doku.php?id=opus:opus_user_s_manual#midi_chart
   https://wiki.two-notes.com/doku.php?id=opus:opus_user_s_manual (sections "MIDI" and "MIDI Chart")
 transport: blemidi
-settle_ms: 50   # not specified by Two Notes; conservative wait for a preset (with cab IR) to load before CC overrides
+# Two Notes names neither. Tried on a unit: overrides 400 ms after a preset took
+# (nothing sooner was tried), and of three CCs 5 ms apart only the last did, of
+# three 100 ms apart all.
+settle_ms: 400
+control_gap_ms: 100
 controls:
   # --- Preset recall ---------------------------------------------------------
   - name: preset

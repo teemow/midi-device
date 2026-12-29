@@ -37,6 +37,10 @@ type DeviceType struct {
 	// messages are sent during scene recall (some pedals need it).
 	SettleMS int `yaml:"settle_ms,omitempty"`
 
+	// ControlGapMS is how long after one control the device takes the next: some
+	// lose controls that come closer together.
+	ControlGapMS int `yaml:"control_gap_ms,omitempty"`
+
 	Controls []Control `yaml:"controls"`
 
 	// USB is the optional USB editor/readback profile. It describes the device's

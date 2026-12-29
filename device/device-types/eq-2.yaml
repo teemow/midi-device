@@ -14,7 +14,7 @@ description: >-
   over 5-pin DIN / USB; default receive channel is 1 (channel comes from the
   binding here). See docs/research/eq-2.md.
 transport: blemidi
-settle_ms: 50   # not specified by Source Audio; conservative wait for a recalled preset to load before CC overrides
+settle_ms: 120   # Source Audio names about 80 ms for a preset in "Always Bypass"; with room to spare
 controls:
   # --- Preset recall --------------------------------------------------------
   - name: preset
