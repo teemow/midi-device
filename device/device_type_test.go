@@ -192,6 +192,24 @@ func TestRegistryAddDefinition(t *testing.T) {
 	}
 }
 
+// TestBundledWaits: a pedal takes what follows a preset, and the next control,
+// only after a while.
+func TestBundledWaits(t *testing.T) {
+	r, err := LoadBundled()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for id, want := range map[string][2]int{"opus": {400, 100}, "eq-2": {120, 0}, "h90": {50, 0}} {
+		d, ok := r.Get(id)
+		if !ok {
+			t.Fatalf("no %s", id)
+		}
+		if got := [2]int{d.SettleMS, d.ControlGapMS}; got != want {
+			t.Errorf("%s waits %v ms after a preset and between controls, want %v", id, got, want)
+		}
+	}
+}
+
 // TestBundledBattalion checks the shipped Battalion type against the plugin's
 // MIDI layout, which is fixed by channel: the voices on channel 1, one voice a
 // channel played at a pitch on 2 to 9, the sequencer and mixer on 10, presets
