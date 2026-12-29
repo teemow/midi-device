@@ -41,6 +41,12 @@ type DeviceType struct {
 	// lose controls that come closer together.
 	ControlGapMS int `yaml:"control_gap_ms,omitempty"`
 
+	// PresetFromAnother says that the device plays a preset wrongly after the
+	// Program Change of the preset it is on already. Whoever can't know which
+	// one that is loads another preset first, then the wanted one, each with
+	// SettleMS after it.
+	PresetFromAnother bool `yaml:"preset_from_another,omitempty"`
+
 	Controls []Control `yaml:"controls"`
 
 	// USB is the optional USB editor/readback profile. It describes the device's
