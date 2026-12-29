@@ -193,7 +193,7 @@ func TestRegistryAddDefinition(t *testing.T) {
 }
 
 // TestBundledWaits: a pedal takes what follows a preset, and the next control,
-// only after a while.
+// only after a while, and the Opus a preset only from another one.
 func TestBundledWaits(t *testing.T) {
 	r, err := LoadBundled()
 	if err != nil {
@@ -206,6 +206,9 @@ func TestBundledWaits(t *testing.T) {
 		}
 		if got := [2]int{d.SettleMS, d.ControlGapMS}; got != want {
 			t.Errorf("%s waits %v ms after a preset and between controls, want %v", id, got, want)
+		}
+		if d.PresetFromAnother != (id == "opus") {
+			t.Errorf("%s: preset_from_another is %v", id, d.PresetFromAnother)
 		}
 	}
 }

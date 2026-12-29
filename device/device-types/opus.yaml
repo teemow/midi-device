@@ -16,6 +16,10 @@ transport: blemidi
 # three 100 ms apart all.
 settle_ms: 400
 control_gap_ms: 100
+# Measured on a unit: the Program Change of the preset it is on leaves another
+# sound, 3.7 dB softer, and the levels sent after it don't bring it back. From
+# any other preset the same one sounds right.
+preset_from_another: true
 controls:
   # --- Preset recall ---------------------------------------------------------
   - name: preset
