@@ -1,6 +1,7 @@
 package device
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 )
@@ -305,5 +306,28 @@ func TestDeviceTypeFromProbeUsesComponentID(t *testing.T) {
 	}
 	if def.ID != "aumu-_ab12-_xy_zw" {
 		t.Fatalf("device-type id = %q, want aumu-_ab12-_xy_zw", def.ID)
+	}
+}
+
+// A receiver decodes a dump and stores it encoded again, so a field that
+// ProbeParam lacks is lost there.
+func TestProbeDumpKeepsWords(t *testing.T) {
+	const words = `"valueWords":["-inf dB","−3.07 dB"],"wordGaps":[0,1],` +
+		`"otherWords":[{"address":18446744073709551615,"value":0,"words":["10 ms"],"wordGaps":[2]},{"address":3,"value":1}]`
+	var dump ProbeDump
+	if err := json.Unmarshal([]byte(`{"parameters":[{"address":1,`+words+`},{"address":2}]}`), &dump); err != nil {
+		t.Fatal(err)
+	}
+	stored, err := json.Marshal(dump)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(stored), words) {
+		t.Fatalf("stored %s, want %s", stored, words)
+	}
+	for _, key := range []string{"valueWords", "otherWords"} {
+		if n := strings.Count(string(stored), key); n != 1 {
+			t.Fatalf("stored %s, want %s once", stored, key)
+		}
 	}
 }
